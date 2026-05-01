@@ -4189,6 +4189,78 @@ u32 AbilityBattleEffects(u32 caseID, u32 battler, u32 ability, u32 special, u32 
             MarkBattlerForControllerExec(battler);
             effect += CommonSwitchInAbilities(battler, 0, ABILITY_COMMANDER, traitCheck, BattleScript_CommanderActivates);
         }
+
+        //Forecast
+        if(AI_BATTLER_HAS_TRAIT(battler, ABILITY_FORECAST)){
+            bool8 activateAbilty = FALSE;
+            u16 abilityToCheck = ABILITY_FORECAST; //For easier copypaste
+
+            switch(BattlerHasInnate(battler, abilityToCheck)){
+                case BATTLER_INNATE:
+                    if(!gSpecialStatuses[battler].switchInTraitDone[GetBattlerTrait(battler, abilityToCheck)]){
+                        gBattleScripting.abilityPopupOverwrite = gLastUsedAbility = abilityToCheck;
+                        gSpecialStatuses[battler].switchInTraitDone[GetBattlerTrait(battler, abilityToCheck)] = TRUE;
+                        activateAbilty = TRUE;
+                    }
+                break;
+                case BATTLER_ABILITY:
+                    if(!gSpecialStatuses[battler].switchInAbilityDone){
+                        gBattlerAttacker = battler;
+                        gSpecialStatuses[battler].switchInAbilityDone = TRUE;
+                        activateAbilty = TRUE;
+                    }
+                break;
+
+                for (i = 0; i < MAX_MON_MOVES; i++)
+                {
+                    switch (gBattleMons[battler].moves[i])
+                    {
+                    case MOVE_RAIN_DANCE:
+                        if (!(gBattleWeather & B_WEATHER_RAIN))
+                        {
+                            gBattleWeather = B_WEATHER_RAIN_NORMAL;
+                            gBattleScripting.animArg1 = B_ANIM_RAIN_CONTINUES;
+                            effect++;
+                        }
+                        break;
+                    case MOVE_SANDSTORM:
+                        if (!(gBattleWeather & B_WEATHER_SANDSTORM))
+                        {
+                            gBattleWeather = B_WEATHER_SANDSTORM;
+                            gBattleScripting.animArg1 = B_ANIM_SANDSTORM_CONTINUES;
+                            effect++;
+                        }
+                        break;
+                    case MOVE_SUNNY_DAY:
+                        if (!(gBattleWeather & B_WEATHER_SUN))
+                        {
+                            gBattleWeather = B_WEATHER_SUN_NORMAL;
+                            gBattleScripting.animArg1 = B_ANIM_SUN_CONTINUES;
+                            effect++;
+                        }
+                        break;
+                    case MOVE_HAIL:
+                    case MOVE_SNOWSCAPE:
+                    case MOVE_CHILLY_RECEPTION:
+                        if (!(gBattleWeather & (B_WEATHER_HAIL | B_WEATHER_SNOW)))
+                        {
+                            if (B_OVERWORLD_SNOW >= GEN_9)
+                            {
+                                gBattleWeather = B_WEATHER_SNOW;
+                                gBattleScripting.animArg1 = B_ANIM_SNOW_CONTINUES;
+                            }
+                            else
+                            {
+                                gBattleWeather = B_WEATHER_HAIL;
+                                gBattleScripting.animArg1 = B_ANIM_HAIL_CONTINUES;
+                            }
+                            effect++;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
         break;
     case ABILITYEFFECT_ENDTURN:
         if (IsBattlerAlive(battler))
